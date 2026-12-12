@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Users, Plus, Pencil, Trash2, KeyRound, AlertCircle, RefreshCw, ShieldCheck, Flag } from 'lucide-react'
 import PermisosAlumnoModal from '../../components/admin/PermisosAlumnoModal'
 import { fetchStudents, fetchGroups, deleteStudent, fetchAttendanceStats, fetchEvaluations } from '../../lib/supabaseData'
@@ -75,7 +75,16 @@ export default function Students() {
   /* Se recuerda el último grupo elegido (en este navegador): al volver a
      Alumnos se abre donde se dejó, en vez de volver a buscarlo cada vez. */
   const CLAVE_GRUPO = 'siga_alumnos_ultimo_grupo'
+  /* Si se llega con ?grupo=<id> (p. ej. desde el Dashboard con un grupo
+     filtrado) manda ese grupo, no el recordado: antes se abría el último
+     grupo visto en este navegador y se mostraba CC-1 al pedir UC-1. */
+  const [searchParams] = useSearchParams()
+  const grupoPedido = searchParams.get('grupo')
   const [groupFilter, setGroupState] = useState(() => {
+    if (grupoPedido) {
+      try { localStorage.setItem(CLAVE_GRUPO, grupoPedido) } catch { /* sin storage */ }
+      return grupoPedido
+    }
     try { return localStorage.getItem(CLAVE_GRUPO) || 'all' } catch { return 'all' }
   })
   const setGroup = id => {
@@ -84,7 +93,7 @@ export default function Students() {
   }
   const restaurado = useRef(false)
   const [buscaGrupo, setBuscaGrupo] = useState('')
-  const [statusFilter, setStatus] = useState('all')
+  const [statusFilter, setStatus] = useState(() => searchParams.get('estado') === 'riesgo' ? 'riesgo' : 'all')
   const [pagoFilter, setPagoFilter] = useState('all')
   const [sinPagos, setSinPagos]   = useState(() => new Set())   // ids de alumnos que no han pagado nada
   const [sort, setSort]           = useState('name')

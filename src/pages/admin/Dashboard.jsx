@@ -6,7 +6,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts'
 import {
-  ClipboardList, AlertTriangle, CheckCircle, ArrowRight, Filter, Star, RefreshCw
+  ClipboardList, AlertTriangle, CheckCircle, ArrowRight, Filter, Star, RefreshCw, Users, Clock
 } from 'lucide-react'
 import {
   fetchGroups, fetchStudents, fetchEvaluations, fetchAttendanceStats, fetchAsistenciaHoy,
@@ -218,6 +218,24 @@ export default function Dashboard() {
     .sort((a, b) => b.puntos - a.puntos)
   const topRiesgo = enRiesgo.slice(0, 5)
 
+  /* Grupo en foco: cuando el filtro (buscador o selector) deja UN solo grupo,
+     el tablero muestra sus alumnos aquí mismo y los accesos llevan ese grupo.
+     Antes las tarjetas mandaban a la lista general, que abría el último grupo
+     recordado en el navegador (se pedía UC-1 y aparecía CC-1). */
+  const grupoEnFoco = selectedGroups.length === 1 ? selectedGroups[0] : null
+  const conGrupo = (ruta, extra = '') => {
+    const qs = [grupoEnFoco ? `grupo=${encodeURIComponent(grupoEnFoco.id)}` : '', extra].filter(Boolean).join('&')
+    return qs ? `${ruta}?${qs}` : ruta
+  }
+  const riesgoDe = Object.fromEntries(enRiesgo.map(s => [s.id, s]))
+  const alumnosEnFoco = grupoEnFoco
+    ? [...conMetricas].sort((a, b) => a.name.localeCompare(b.name, 'es-MX'))
+    : []
+  // Búsqueda con varias coincidencias: se ofrecen para elegir una.
+  const opcionesBusqueda = !grupoEnFoco && groupQuery.trim() && queriedGroups.length > 1
+    ? queriedGroups.slice(0, 12)
+    : []
+
   const notas = conMetricas.map(s => s.prom).filter(Number.isFinite)
   const promedioNum = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null
   const promedioGeneral = promedioNum === null ? '—' : promedioNum.toFixed(1)
@@ -357,8 +375,8 @@ export default function Dashboard() {
       <KpiGrid cols={4}>
         <KpiCard icon={IconAlumnos} label="Total Alumnos" tone="neutral"
           value={filteredStudents.length}
-          sub={`${selectedGroups.length} grupo(s) activo(s)`}
-          onClick={() => navigate('/admin/alumnos')} />
+          sub={grupoEnFoco ? `Grupo ${grupoEnFoco.name}` : `${selectedGroups.length} grupo(s) activo(s)`}
+          onClick={() => navigate(conGrupo('/admin/alumnos'))} />
 
         <KpiCard icon={IconAsistencia} label="Asistencia Hoy" tone="good"
           value={hoy?.haySesion ? `${presentHoy}/${esperadosHoy}` : '—'}
@@ -383,8 +401,91 @@ export default function Dashboard() {
             ? 'Por faltas, tareas o exámenes'
             : 'Ninguno por ahora'}
           pill={enRiesgo.length ? { icon: AlertTriangle, text: 'Dar seguimiento' } : null}
-          onClick={() => navigate('/admin/alumnos')} />
+          onClick={() => navigate(conGrupo('/admin/alumnos', 'estado=riesgo'))} />
       </KpiGrid>
+
+      {opcionesBusqueda.length > 0 && (
+        <div className="card p-4">
+          <p className="text-xs font-semibold mb-2" style={{ color:'var(--t2)' }}>
+            {queriedGroups.length} grupos coinciden con «{groupQuery.trim()}». Elige uno para ver sus alumnos:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {opcionesBusqueda.map(g => (
+              <button key={g.id} type="button" onClick={() => { setGrupoId(g.id); setGroupQuery('') }}
+                className="min-h-10 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-2"
+                style={{ background:'var(--soft-bg)', color:'var(--t1)', border:'1px solid var(--card-border)' }}>
+                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background:getAccent(g.id) }}/>
+                {g.name}
+                {g.sucursal && <span className="font-medium" style={{ color:'var(--t3)' }}>{nombreDe(g.sucursal)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {grupoEnFoco && (
+        <section className="card p-4 sm:p-5" aria-labelledby="grupo-foco-title">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+            <div className="min-w-0 flex items-start gap-3">
+              <span className="w-1.5 self-stretch rounded-full flex-shrink-0" style={{ background:getAccent(grupoEnFoco.id) }}/>
+              <div className="min-w-0">
+                <h2 id="grupo-foco-title" className="section-title flex items-center gap-2">
+                  <Users size={16}/> Alumnos de {grupoEnFoco.name}
+                </h2>
+                <p className="text-[11px] mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5" style={{ color:'var(--t3)' }}>
+                  <span>{alumnosEnFoco.length} alumno(s)</span>
+                  {grupoEnFoco.sucursal && <span>{nombreDe(grupoEnFoco.sucursal)}</span>}
+                  {grupoEnFoco.subject && <span>{grupoEnFoco.subject}</span>}
+                  {grupoEnFoco.schedule && <span className="inline-flex items-center gap-1"><Clock size={11}/>{grupoEnFoco.schedule}</span>}
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 flex-shrink-0">
+              <button type="button" className="btn-secondary min-h-10 text-xs gap-1.5"
+                onClick={() => navigate(`/admin/grupos/${grupoEnFoco.id}`)}>
+                Ver grupo <ArrowRight size={12}/>
+              </button>
+              <button type="button" className="btn-secondary min-h-10 text-xs gap-1.5"
+                onClick={() => navigate(conGrupo('/admin/alumnos'))}>
+                Abrir en Alumnos <ArrowRight size={12}/>
+              </button>
+            </div>
+          </div>
+          {alumnosEnFoco.length === 0 ? (
+            <p className="text-sm py-8 text-center" style={{ color:'var(--t3)' }}>Este grupo aún no tiene alumnos.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+              {alumnosEnFoco.map(s => {
+                const r = riesgoDe[s.id]
+                return (
+                  <button key={s.id} type="button" onClick={() => navigate(`/admin/alumnos/${s.id}`)}
+                    title={r ? r.motivos.join(' · ') : undefined}
+                    className="w-full grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-2.5 rounded-xl text-left transition-colors"
+                    style={{ border:`1px solid ${r ? 'var(--bad-line)' : 'var(--divider)'}`, background: r ? 'var(--bad-soft)' : 'var(--soft-bg)' }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent)' }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = r ? 'var(--bad-line)' : 'var(--divider)' }}>
+                    <AvatarAlumno student={s} size={36}/>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate" style={{ color:'var(--t1)' }}>{s.name}</p>
+                      <p className="text-[11px] truncate" style={{ color: r ? 'var(--bad)' : 'var(--t3)' }}>
+                        {r ? `En riesgo · ${r.motivos[0] ?? ''}` : (s.matricula ? `Matrícula ${s.matricula}` : 'Sin alertas')}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-black tabular-nums" style={{ color: s.prom === null ? 'var(--t4)' : s.prom >= 7 ? 'var(--good)' : 'var(--warn)' }}>
+                        {s.prom ?? '—'}
+                      </p>
+                      <p className="text-[10px] tabular-nums" style={{ color:'var(--t3)' }}>
+                        {s.asist === null ? 'sin asist.' : `${s.asist}% asist.`}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="space-y-3" aria-labelledby="analisis-title">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -608,7 +709,7 @@ export default function Dashboard() {
                 {REGLA_RIESGO_TEXTO}.
               </p>
             </div>
-            <button onClick={()=>navigate('/admin/alumnos')} className="text-xs font-medium hover:underline flex items-center gap-1 flex-shrink-0 min-h-11 px-2" style={{ color: 'var(--t3)' }}>
+            <button onClick={()=>navigate(conGrupo('/admin/alumnos', 'estado=riesgo'))} className="text-xs font-medium hover:underline flex items-center gap-1 flex-shrink-0 min-h-11 px-2" style={{ color: 'var(--t3)' }}>
               Ver alumnos <ArrowRight size={12}/>
             </button>
           </div>

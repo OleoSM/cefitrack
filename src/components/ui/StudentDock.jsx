@@ -43,8 +43,12 @@ export default function StudentDock({ students = [], onOpenStudent, accent }) {
             }}>
             <ImagenDock student={student}/>
             <span className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 translate-y-1 opacity-0 group-hover/avatar:translate-y-0 group-hover/avatar:opacity-100 group-focus-visible/avatar:translate-y-0 group-focus-visible/avatar:opacity-100 transition-all duration-200 ease-out whitespace-nowrap rounded-lg px-2 py-1 text-[9px] font-bold"
-              style={{ background:'var(--panel-bg)', color:'var(--t1)',
-                       border:'1px solid var(--card-border)', boxShadow:'0 8px 24px rgba(0,0,0,.28)' }}>
+              /* Tokens de tooltip, no --panel-bg/--t1: dentro de GroupShaderCard
+                 la tinta del grupo redefine --t1 (blanco sobre el color) pero
+                 --panel-bg sigue siendo el blanco de Poli/UNAM, y el globo
+                 salía blanco sobre blanco. --tooltip-* no lo toca la tinta. */
+              style={{ background:'var(--tooltip-bg)', color:'var(--tooltip-text)',
+                       border:'1px solid var(--tooltip-border)', boxShadow:'0 8px 24px rgba(0,0,0,.28)' }}>
               {student.name}
             </span>
           </button>

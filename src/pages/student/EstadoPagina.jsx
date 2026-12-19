@@ -12,9 +12,9 @@ export function EstadoCarga({ filas = 3 }) {
   return (
     <div className="w-full space-y-4" aria-busy="true" aria-live="polite">
       <span className="sr-only">Cargando…</span>
-      <div className="h-7 w-48 rounded-lg animate-pulse" style={{ background: 'var(--soft-bg)' }}/>
+      <div className="esqueleto h-7 w-48 rounded-lg"/>
       {Array.from({ length: filas }, (_, i) => (
-        <div key={i} className="card h-28 animate-pulse" style={{ background: 'var(--soft-bg)' }}/>
+        <div key={i} className="esqueleto h-28 rounded-2xl"/>
       ))}
     </div>
   )

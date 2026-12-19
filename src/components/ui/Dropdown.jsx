@@ -36,7 +36,7 @@ export default function Dropdown({ value, onChange, options, className = '', ali
       </button>
 
       {open && (
-        <div role="listbox" className={`absolute z-50 mt-1.5 min-w-full max-w-[calc(100vw-2rem)] max-h-72 overflow-y-auto rounded-xl py-1 animate-fade-in ${align === 'right' ? 'right-0' : 'left-0'}`}
+        <div role="listbox" className={`absolute z-50 mt-1.5 min-w-full max-w-[calc(100vw-2rem)] max-h-72 overflow-y-auto rounded-xl py-1 anim-flotante ${align === 'right' ? 'right-0' : 'left-0'}`}
           style={{
             background: t.ddPanel,
             border: `1px solid ${t.cardBorder}`,

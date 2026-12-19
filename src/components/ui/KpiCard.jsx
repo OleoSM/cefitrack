@@ -1,6 +1,7 @@
 // src/components/ui/KpiCard.jsx
 import { ArrowUpRight, ArrowDownRight, ArrowRight, HelpCircle } from 'lucide-react'
 import { Pista } from './Ayuda'
+import NumeroAnimado from './NumeroAnimado'
 
 /**
  * KpiCard — tarjeta de indicador de SIGA.
@@ -120,8 +121,7 @@ export default function KpiCard({
       {...(onClick ? { type: 'button', onClick } : {})}
       className={`kw relative w-full h-full min-w-0 flex flex-col text-left
                   rounded-2xl p-3 sm:p-4 lg:p-5 min-h-[112px] sm:min-h-[148px]
-                  transition-transform duration-200
-                  ${onClick ? 'cursor-pointer hover:-translate-y-0.5 active:scale-[.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--accent)]' : ''}
+                  ${onClick ? 'cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:[outline-color:var(--accent)]' : ''}
                   ${className}`}
       style={rootStyle}>
 
@@ -154,7 +154,9 @@ export default function KpiCard({
           className={`mt-1.5 sm:mt-3 font-bold leading-none tracking-tight tabular-nums [overflow-wrap:anywhere]
                       text-[clamp(1.375rem,6.5vw,1.875rem)] sm:text-3xl lg:text-4xl ${c1}`}
           style={s1}>
-          {value}
+          {/* Cuenta hasta su valor (sólo si es una cifra); el hover de la
+              tarjeta —elevarse, ficha e icono— vive en index.css. */}
+          <NumeroAnimado value={value}/>
           {unit && (
             <span className={`ml-1 align-baseline text-xs sm:text-base font-semibold ${c1}`} style={s3}>{unit}</span>
           )}

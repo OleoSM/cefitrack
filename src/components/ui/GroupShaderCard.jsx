@@ -118,6 +118,7 @@ function ColorPicker({ anchorRef, groupId, activeId, onSelect, onClose }) {
   return createPortal(
     <div
       ref={pickerRef}
+      className="anim-flotante"
       style={{
         position:   'absolute',
         top:        pos.top,
@@ -374,7 +375,7 @@ export default function GroupShaderCard({
           tabIndex={onClick ? 0 : undefined}
           onClick={onClick}
           onKeyDown={onClick ? e => e.key === 'Enter' && onClick() : undefined}
-          className={`flex items-center gap-3 sm:gap-4 p-3 sm:p-5 ${onClick ? 'cursor-pointer select-none' : ''}`}>
+          className={`flex items-center gap-3 sm:gap-4 p-3 sm:p-4 ${onClick ? 'cursor-pointer select-none' : ''}`}>
 
           {/* Avatar: escudo de la vertiente, o la inicial si no tiene.
               En universidad va el icono conjunto UNAM+UAM+IPN, que es lo que
@@ -438,7 +439,7 @@ export default function GroupShaderCard({
         </div>
 
         {footer && (
-          <div className="px-3 sm:px-5 pb-3 sm:pb-5">{footer}</div>
+          <div className="px-3 sm:px-4 pb-3 sm:pb-4">{footer}</div>
         )}
       </div>
 

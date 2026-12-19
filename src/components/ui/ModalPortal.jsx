@@ -27,11 +27,11 @@ export default function ModalPortal({
   }, [onClose])
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 anim-velo"
       style={{ background:'rgba(0,0,0,.65)', backdropFilter:'blur(6px)' }}
       onClick={onClose}>
       <div role="dialog" aria-modal="true"
-        className={`w-full min-w-0 ${maxWidth} max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl animate-scale-in ${scrollable ? 'overflow-y-auto' : ''}`}
+        className={`w-full min-w-0 ${maxWidth} max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl anim-dialogo ${scrollable ? 'overflow-y-auto' : ''}`}
         style={{
           background:'var(--panel-bg)',
           border: '1px solid var(--card-border)',

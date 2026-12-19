@@ -2,12 +2,16 @@ import { useState } from 'react'
 import { Users } from 'lucide-react'
 import { useFotoUrl } from '../../lib/fotosPerfil'
 import { tintaSobre } from '../../lib/color'
+import EtiquetaDock from './EtiquetaDock'
 
 /**
  * Los alumnos de un grupo, como fichas apiladas.
  *
  * Cada una se levanta y crece al pasar por encima —con el nombre en un globo—
- * y abre el perfil al pulsarla. Vive aquí y no dentro de una pantalla porque
+ * y abre el perfil al pulsarla. El efecto es el del selector de reacciones de
+ * Meta (clase .dock de index.css): la elegida crece desde su base, sus vecinas
+ * crecen un poco y las demás se apartan para hacerle sitio. Al desplegar todas,
+ * las que aparecen entran en cascada. Vive aquí y no dentro de una pantalla porque
  * las tarjetas de grupo son la misma cosa en Grupos, en Calificaciones y en
  * Pasar Lista: en Calificaciones eran iniciales grises apiladas, sin foto, sin
  * nombre y sin poder abrir a nadie.
@@ -28,29 +32,25 @@ export default function StudentDock({ students = [], onOpenStudent, accent }) {
   return (
     <div className="flex items-center gap-2 min-w-0"
       onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-      <div className={`flex items-center ${expanded ? 'flex-wrap gap-1.5' : '-space-x-2'} min-w-0 py-2`}>
-        {visible.map(student => (
+      {/* Plegado, las fichas se solapan y las vecinas se apartan para dejar
+          ver la elegida; desplegado (varias filas) no se empuja a nadie, porque
+          «las siguientes» incluirían a las de la fila de abajo. */}
+      <div className={`dock flex items-center ${expanded ? 'flex-wrap gap-1.5' : '-space-x-2'} min-w-0 py-2`}
+        style={expanded ? { '--dock-empuje': '0px' } : undefined}>
+        {visible.map((student, i) => (
           <button key={student.id} type="button"
-            data-sin-zoom
             onClick={() => onOpenStudent?.(student.id)}
             aria-label={`Abrir perfil de ${student.name}`}
-            className="group/avatar relative w-9 h-9 rounded-full flex items-center justify-center text-[10px] font-black flex-shrink-0 z-0 hover:z-20 focus-visible:z-20 transition-[transform,margin] duration-200 ease-out hover:scale-[1.45] hover:-translate-y-2 hover:mx-2 focus-visible:scale-[1.45] focus-visible:-translate-y-2 focus-visible:mx-2 focus-visible:outline-none"
+            className={`relative w-9 h-9 rounded-full flex items-center justify-center text-[10px] font-black flex-shrink-0 focus-visible:outline-none ${i >= VISIBLES ? 'dock-entrada' : ''}`}
             style={{
+              '--i': Math.max(0, i - VISIBLES),
               background: accent || 'var(--soft-bg)',
               border: '2px solid var(--card-bg)',
               color: accent ? tintaSobre(accent) : 'var(--t1)',
               boxShadow: '0 4px 12px rgba(0,0,0,.2)',
             }}>
             <ImagenDock student={student}/>
-            <span className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-1/2 translate-y-1 opacity-0 group-hover/avatar:translate-y-0 group-hover/avatar:opacity-100 group-focus-visible/avatar:translate-y-0 group-focus-visible/avatar:opacity-100 transition-all duration-200 ease-out whitespace-nowrap rounded-lg px-2 py-1 text-[9px] font-bold"
-              /* Tokens de tooltip, no --panel-bg/--t1: dentro de GroupShaderCard
-                 la tinta del grupo redefine --t1 (blanco sobre el color) pero
-                 --panel-bg sigue siendo el blanco de Poli/UNAM, y el globo
-                 salía blanco sobre blanco. --tooltip-* no lo toca la tinta. */
-              style={{ background:'var(--tooltip-bg)', color:'var(--tooltip-text)',
-                       border:'1px solid var(--tooltip-border)', boxShadow:'0 8px 24px rgba(0,0,0,.28)' }}>
-              {student.name}
-            </span>
+            <EtiquetaDock>{student.name}</EtiquetaDock>
           </button>
         ))}
       </div>

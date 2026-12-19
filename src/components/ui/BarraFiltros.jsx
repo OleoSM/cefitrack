@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
-import { SlidersHorizontal, X, Search, Check } from 'lucide-react'
+import { SlidersHorizontal, X, Search } from 'lucide-react'
 import BuscadorGrupo from './BuscadorGrupo'
 import ComboBusqueda from './ComboBusqueda'
+import Segmentado, { cabeEnSegmentado } from './Segmentado'
 
 /**
  * Barra de filtros de una sola entrada.
@@ -21,6 +22,10 @@ import ComboBusqueda from './ComboBusqueda'
  *   Con `tipo:'grupo'` el control deja de ser un desplegable y pasa a ser el
  *   buscador de grupos —hacen falta `grupos`, `query`, `onQuery`—: una lista
  *   de veintiocho entradas no se recorre, se busca.
+ *   Las listas cortas (≤5 opciones de rótulo breve) se pintan solas como
+ *   control segmentado; `control:'lista'|'segmentado'` fuerza uno u otro.
+ *   `enPanel:false`: el filtro no aparece en el panel (otro control de la
+ *   pantalla lo pone, p. ej. una tarjeta) pero sí su ficha para quitarlo.
  * `acciones`: se quedan en la fila de arriba, a la derecha. Son botones de la
  *   pantalla (dar de alta, cambiar vista), no filtros, y esconderlos tras
  *   «Filtros» los haría desaparecer.
@@ -124,7 +129,7 @@ export default function BarraFiltros({
           {activos.map(f => (
             <button key={f.id} type="button" onClick={() => f.onChange(f.porDefecto)}
               title={`Quitar filtro de ${f.label.toLowerCase()}`}
-              className="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold transition-colors"
+              className="anim-ficha flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold transition-colors"
               style={{ background:'var(--soft-bg)', border:'1px solid var(--card-border)', color:'var(--t2)' }}>
               <span style={{ color:'var(--t3)' }}>{f.label}:</span>
               <span style={{ color:'var(--t1)' }}>{etiquetaDe(f)}</span>
@@ -149,41 +154,43 @@ export default function BarraFiltros({
         </div>
       )}
 
-      {/* Panel: un filtro por celda, con su rótulo encima. En rejilla y no en
-          fila para que el nombre del filtro quepa junto a su desplegable. */}
+      {/* Panel compacto: cada control mide lo que su contenido, no un tercio
+          de la página. Las listas cortas son segmentados (se ven todas las
+          opciones sin abrir nada); sólo las largas siguen siendo desplegable.
+          Se cierra tocando fuera o con Esc, sin botón «Listo». */}
       {abierto && (
         <div ref={panelRef} id="panel-filtros"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2.5"
+          className="anim-cascada flex flex-wrap items-end gap-x-4 gap-y-3 pt-2.5"
           style={{ borderTop:'1px solid var(--divider)' }}>
-          {filtros.map(f => (
-            <div key={f.id} className="min-w-0">
-              <label className="block text-[10px] font-bold uppercase tracking-widest mb-1"
-                style={{ color:'var(--t3)' }} htmlFor={`filtro-${f.id}`}>
-                {f.label}
-              </label>
-              {f.tipo === 'grupo' ? (
-                <BuscadorGrupo grupos={f.grupos ?? []} query={f.query ?? ''} onQuery={f.onQuery}
-                  seleccionado={f.value === f.porDefecto ? null : f.value}
-                  onSeleccionar={id => f.onChange(id ?? f.porDefecto)}
-                  nombreDe={f.nombreDe}/>
-              ) : (
-                <select id={`filtro-${f.id}`} value={f.value} onChange={e => f.onChange(e.target.value)}
-                  className="input-field w-full min-h-11 text-xs font-semibold">
-                  {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              )}
-            </div>
-          ))}
+          {filtros.filter(f => f.enPanel !== false).map(f => {
+            const control = f.tipo === 'grupo' ? 'grupo'
+              : f.control ?? (cabeEnSegmentado(f.options) ? 'segmentado' : 'lista')
+            return (
+              <div key={f.id} className={`min-w-0 ${control === 'segmentado' ? 'max-w-full' : 'w-full sm:w-56'}`}>
+                <label className="block text-[10px] font-bold uppercase tracking-widest mb-1"
+                  style={{ color:'var(--t3)' }} htmlFor={`filtro-${f.id}`}
+                  id={`filtro-${f.id}-rotulo`}>
+                  {f.label}
+                </label>
+                {control === 'grupo' ? (
+                  <BuscadorGrupo grupos={f.grupos ?? []} query={f.query ?? ''} onQuery={f.onQuery}
+                    seleccionado={f.value === f.porDefecto ? null : f.value}
+                    onSeleccionar={id => f.onChange(id ?? f.porDefecto)}
+                    nombreDe={f.nombreDe}/>
+                ) : control === 'segmentado' ? (
+                  <Segmentado id={`filtro-${f.id}`} label={f.label}
+                    value={f.value} onChange={f.onChange} options={f.options}/>
+                ) : (
+                  <select id={`filtro-${f.id}`} value={f.value} onChange={e => f.onChange(e.target.value)}
+                    className="input-field w-full min-h-11 sm:min-h-9 sm:py-1.5 text-xs font-semibold">
+                    {f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                )}
+              </div>
+            )
+          })}
 
-          {children && <div className="sm:col-span-2 lg:col-span-3 min-w-0">{children}</div>}
-
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <button type="button" onClick={() => setAbierto(false)}
-              className="flex-1 min-h-11 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
-              style={{ background:'var(--soft-bg)', border:'1px solid var(--card-border)', color:'var(--t2)' }}>
-              <Check size={14}/> Listo
-            </button>
-          </div>
+          {children && <div className="w-full min-w-0">{children}</div>}
         </div>
       )}
     </div>

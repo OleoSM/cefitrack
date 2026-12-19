@@ -15,6 +15,7 @@ import SelectorAudiencia from '../../components/admin/SelectorAudiencia'
 import AvisoCorreoModal from '../../components/admin/AvisoCorreoModal'
 import AvisosSugeridos from '../../components/admin/AvisosSugeridos'
 import { audienciaDe, fetchSugerencias, descartarAvisos } from '../../lib/avisosData'
+import Segmentado from '../../components/ui/Segmentado'
 
 export default function EnviarCorreos() {
   const { puedeVer } = useAuth()
@@ -135,28 +136,12 @@ export default function EnviarCorreos() {
       </div>
 
       {/* Pestañas: redactar un mensaje libre, o avisar de algo nuevo en la hoja o en materiales. */}
-      <div role="tablist" aria-label="Tipo de envío" className="grid grid-cols-2 gap-1 p-1 rounded-xl sm:w-fit"
-        style={{ background:'var(--soft-bg)', border:'1px solid var(--card-border)' }}>
-        {[
-          { id:'redactar', label:'Redactar', Icono: PenLine },
-          { id:'notificaciones', label:'Notificaciones', Icono: BellRing, cuenta: sugerenciasVisibles.length },
-        ].map(({ id, label, Icono, cuenta }) => {
-          const activa = pestana === id
-          return (
-            <button key={id} type="button" role="tab" aria-selected={activa} onClick={() => setPestana(id)}
-              className="flex items-center justify-center gap-2 rounded-lg px-4 min-h-10 text-sm font-semibold transition-colors"
-              style={activa ? { background:'var(--accent)', color:'var(--accent-contrast)' } : { color:'var(--t2)' }}>
-              <Icono size={15}/> {label}
-              {!!cuenta && (
-                <span className="min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums flex items-center justify-center"
-                  style={activa ? { background:'var(--accent-contrast)', color:'var(--accent)' } : { background:'var(--accent)', color:'var(--accent-contrast)' }}>
-                  {cuenta}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <Segmentado rol="tabs" label="Tipo de envío" ancho="completo" tamano="md" className="sm:w-fit"
+        value={pestana} onChange={setPestana}
+        options={[
+          { value:'redactar', label:'Redactar', icono: PenLine },
+          { value:'notificaciones', label:'Notificaciones', icono: BellRing, cuenta: sugerenciasVisibles.length },
+        ]}/>
 
       {correosHabilitados === false && <AvisoCorreosApagados/>}
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import Segmentado from '../../components/ui/Segmentado'
 import { Users, Clock, MapPin, UserPlus, Eye, BarChart3, RefreshCw, Sparkles } from 'lucide-react'
 import ReporteIA from '../../components/admin/ReporteIA'
 import {
@@ -163,25 +164,13 @@ export default function GroupDetail() {
           }).enRiesgo).length : '—'} title={REGLA_RIESGO_TEXTO} tone="warn" sub={`De ${students.length} alumnos`}/>
       </KpiGrid>
 
-      <div className="filter-toolbar order-3" role="tablist" aria-label="Detalle del grupo">
-        <button role="tab" aria-selected={detailView === 'students'} onClick={()=>setDetailView('students')}
-          className="min-h-11 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2"
-          style={{background:detailView==='students'?'var(--accent)':'var(--soft-bg)',color:detailView==='students'?'var(--accent-contrast)':'var(--t2)',border:'1px solid var(--card-border)'}}>
-          <Users size={14}/> Alumnos
-        </button>
-        <button role="tab" aria-selected={detailView === 'trend'} onClick={()=>setDetailView('trend')}
-          className="min-h-11 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2"
-          style={{background:detailView==='trend'?'var(--accent)':'var(--soft-bg)',color:detailView==='trend'?'var(--accent-contrast)':'var(--t2)',border:'1px solid var(--card-border)'}}>
-          <BarChart3 size={14}/> Evolución
-        </button>
-        {conIA && (
-          <button role="tab" aria-selected={detailView === 'ia'} onClick={()=>setDetailView('ia')}
-            className="min-h-11 px-3 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2"
-            style={{background:detailView==='ia'?'var(--accent)':'var(--soft-bg)',color:detailView==='ia'?'var(--accent-contrast)':'var(--t2)',border:'1px solid var(--card-border)'}}>
-            <Sparkles size={14}/> Reporte IA
-          </button>
-        )}
-      </div>
+      <Segmentado rol="tabs" label="Detalle del grupo" className="order-3 self-start"
+        value={detailView} onChange={setDetailView}
+        options={[
+          { value:'students', label:'Alumnos', icono: Users },
+          { value:'trend', label:'Evolución', icono: BarChart3 },
+          ...(conIA ? [{ value:'ia', label:'Reporte IA', icono: Sparkles }] : []),
+        ]}/>
 
       {detailView === 'ia' && conIA && <div className="order-4"><ReporteIA tipo="grupo" id={groupId} nombre={grp.name}/></div>}
 

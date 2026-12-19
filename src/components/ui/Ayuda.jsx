@@ -52,9 +52,13 @@ function Globo({ pos, id, children }) {
   if (!pos) return null
   return createPortal(
     <div id={id} role="tooltip"
-      className="fixed z-[10002] max-w-[min(18rem,calc(100vw-24px))] px-3 py-2 rounded-xl text-xs leading-snug pointer-events-none animate-scale-in"
+      className="fixed z-[10002] max-w-[min(18rem,calc(100vw-24px))] px-3 py-2 rounded-xl text-xs leading-snug pointer-events-none anim-flotante"
       style={{
         ...GLOBO, left: pos.left, top: pos.top,
+        // Tras el translate(-50%, …) la punta del globo cae en el (0,0) de su
+        // caja: ese es el punto desde el que debe crecer.
+        transformOrigin: '0 0',
+        '--flotante-desde': pos.arriba ? '4px' : '-4px',
         transform: `translate(-50%, ${pos.arriba ? '-100%' : '0'})`,
       }}>
       {children}

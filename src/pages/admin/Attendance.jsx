@@ -33,6 +33,7 @@ import {
   Timer, Pause, Play, History, FolderClock, ChevronUp, ChevronDown, Download, X, ListChecks, Trash2, Info
 } from 'lucide-react'
 import { NeonCheckbox } from '../../components/ui/NeonCheckbox'
+import Segmentado from '../../components/ui/Segmentado'
 
 const QR_PREFIX   = 'EDUTRACK:'
 const DEBOUNCE_MS = 3000
@@ -1486,17 +1487,12 @@ export default function Attendance() {
       </div>
 
       {/* ── Modo: QR o manual ──────────────────────────────── */}
-      <div role="tablist" aria-label="Forma de pasar lista" className="grid grid-cols-2 gap-2 sm:max-w-md">
-        {[['qr', 'Escanear QR', QrCode], ['manual', 'Lista manual', ListChecks]].map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={modo === id} onClick={() => setModo(id)}
-            className="min-h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors"
-            style={modo === id
-              ? { background:'var(--accent)', color:'var(--accent-contrast)', border:'1px solid var(--accent)' }
-              : { background:'var(--soft-bg)', color:'var(--t2)', border:'1px solid var(--card-border)' }}>
-            <Icon size={15}/> {label}
-          </button>
-        ))}
-      </div>
+      <Segmentado rol="tabs" label="Forma de pasar lista" ancho="completo" tamano="md" className="sm:max-w-md"
+        value={modo} onChange={setModo}
+        options={[
+          { value:'qr', label:'Escanear QR', icono: QrCode },
+          { value:'manual', label:'Lista manual', icono: ListChecks },
+        ]}/>
 
       {/* ── Main layout ────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">

@@ -21,6 +21,7 @@ import BarraFiltros from '../../components/ui/BarraFiltros'
 import { useSucursalActiva, TODAS } from '../../hooks/useSucursalActiva'
 import { useGroupColors } from '../../hooks/useGroupColors'
 import { useSucursales } from '../../hooks/useSucursales'
+import Segmentado from '../../components/ui/Segmentado'
 
 function FilterSelect({ value, onChange, options, style }) {
   return (
@@ -490,9 +491,8 @@ export default function Dashboard() {
       <section className="space-y-3" aria-labelledby="analisis-title">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div><h2 id="analisis-title" className="section-title">Análisis académico</h2><p className="text-xs" style={{color:'var(--t3)'}}>Consulta una visualización a la vez.</p></div>
-          <div className="filter-toolbar sm:w-auto" role="tablist" aria-label="Vista de análisis">
-            {[['tendencia','Evolución'],['asistencia','Asistencia'],['materias','Materias'],['actividad','Actividad']].map(([id,label])=><button key={id} role="tab" aria-selected={analysisView===id} onClick={()=>setAnalysisView(id)} className="min-h-11 px-3 rounded-xl text-xs font-bold" style={{background:analysisView===id?'var(--accent)':'var(--soft-bg)',color:analysisView===id?'var(--accent-contrast)':'var(--t2)',border:'1px solid var(--card-border)'}}>{label}</button>)}
-          </div>
+          <Segmentado rol="tabs" label="Vista de análisis" className="self-start sm:self-auto" value={analysisView} onChange={setAnalysisView}
+            options={[{ value:'tendencia', label:'Evolución' }, { value:'asistencia', label:'Asistencia' }, { value:'materias', label:'Materias' }, { value:'actividad', label:'Actividad' }]}/>
         </div>
 
       {/* Una sola vista analítica a la vez */}
@@ -642,9 +642,8 @@ export default function Dashboard() {
       <section className="space-y-3" aria-labelledby="seguimiento-title">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div><h2 id="seguimiento-title" className="section-title">Seguimiento de alumnos</h2><p className="text-xs" style={{color:'var(--t3)'}}>Alterna entre desempeño y riesgo.</p></div>
-          <div className="filter-toolbar sm:w-auto" role="tablist" aria-label="Vista de seguimiento">
-            {[['promedio','Mejor promedio'],['riesgo','En riesgo']].map(([id,label])=><button key={id} role="tab" aria-selected={rankingView===id} onClick={()=>setRankingView(id)} className="min-h-11 px-3 rounded-xl text-xs font-bold" style={{background:rankingView===id?'var(--accent)':'var(--soft-bg)',color:rankingView===id?'var(--accent-contrast)':'var(--t2)',border:'1px solid var(--card-border)'}}>{label}</button>)}
-          </div>
+          <Segmentado rol="tabs" label="Vista de seguimiento" className="self-start sm:self-auto" value={rankingView} onChange={setRankingView}
+            options={[{ value:'promedio', label:'Mejor promedio' }, { value:'riesgo', label:'En riesgo' }]}/>
         </div>
       <div className="grid grid-cols-1 gap-4">
         {/* Mejor promedio */}

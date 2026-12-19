@@ -30,6 +30,7 @@ import { NeonCheckbox } from '../../components/ui/NeonCheckbox'
 import { estadoPerfil } from './EstadoPagina'
 import { fetchPermisosAlumno } from '../../lib/permisosAlumno'
 import TarjetaLiga from '../../components/ui/TarjetaLiga'
+import Segmentado from '../../components/ui/Segmentado'
 
 const KPI_IDS = ['simulacro', 'asistencia', 'tareas', 'promedio', 'ranking']
 const KPI_NOMBRES = {
@@ -615,19 +616,8 @@ export default function StudentDashboard() {
             <p>Usa los botones <b>Todas · Exámenes · Tareas</b> para filtrar.</p>
             <p>Toca cualquier fila para abrir esa materia en Mis calificaciones y ver su historial completo.</p>
           </>}/>
-        <div role="tablist" aria-label="Filtrar" className="flex gap-1.5 p-1 rounded-xl w-full sm:w-auto sm:inline-flex"
-          style={{ background: 'var(--soft-bg)', border: '1px solid var(--card-border)' }}>
-          {ultimasOptions.map(o => {
-            const activo = ultimasFilter === o.value
-            return (
-              <button key={o.value} type="button" role="tab" aria-selected={activo} onClick={() => setUltimasFilter(o.value)}
-                className="flex-1 sm:flex-none min-h-10 px-3.5 rounded-lg text-xs font-bold"
-                style={activo ? { background: 'var(--accent)', color: 'var(--accent-contrast)' } : { color: 'var(--t2)' }}>
-                {o.corto}
-              </button>
-            )
-          })}
-        </div>
+        <Segmentado rol="tabs" label="Filtrar" ancho="completo" className="sm:w-auto sm:inline-flex"
+          value={ultimasFilter} onChange={setUltimasFilter} options={ultimasOptions}/>
         {ultimas.length === 0 ? (
           <p className="text-sm py-6 text-center" style={{ color: 'var(--t3)' }}>Sin registros de este tipo todavía.</p>
         ) : (

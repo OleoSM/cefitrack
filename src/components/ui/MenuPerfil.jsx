@@ -62,7 +62,9 @@ export default function MenuPerfil({ usuario, onIrAConfiguracion, onCerrarSesion
   const botonRef = useRef(null)
   const menuRef = useRef(null)
   const delPanel = useAdminTheme()
-  const { appearance, setAppearance, movimiento, setMovimiento, texto, setTexto } = ajustes ?? delPanel
+  const { appearance, setAppearance, movimiento, setMovimiento, movimientoReducido, texto, setTexto } = ajustes ?? delPanel
+  // Encendido si está reducido de hecho, también cuando viene del sistema.
+  const reducido = movimientoReducido ?? movimiento === 'reducido'
 
   const situar = useCallback(() => {
     const r = botonRef.current?.getBoundingClientRect()
@@ -113,8 +115,8 @@ export default function MenuPerfil({ usuario, onIrAConfiguracion, onCerrarSesion
 
       {abierto && pos && createPortal(
         <div ref={menuRef} role="menu"
-          className="fixed w-72 max-w-[calc(100vw-24px)] rounded-2xl z-[10001] overflow-hidden animate-scale-in"
-          style={{ top: pos.top, right: pos.right, background:'var(--panel-bg)',
+          className="fixed w-72 max-w-[calc(100vw-24px)] rounded-2xl z-[10001] overflow-hidden anim-flotante"
+          style={{ transformOrigin:'top right', top: pos.top, right: pos.right, background:'var(--panel-bg)',
                    border:'1px solid var(--card-border)', boxShadow:'0 24px 72px rgba(0,0,0,.45)' }}>
 
           {/* Quién eres */}
@@ -192,8 +194,8 @@ export default function MenuPerfil({ usuario, onIrAConfiguracion, onCerrarSesion
             </p>
             <Opcion icon={Waves} titulo="Reducir movimiento"
               descripcion="Detiene el fondo animado de los grupos y las transiciones."
-              activo={movimiento === 'reducido'}
-              onClick={() => setMovimiento(movimiento === 'reducido' ? 'normal' : 'reducido')}/>
+              activo={reducido}
+              onClick={() => setMovimiento(reducido ? 'normal' : 'reducido')}/>
             <Opcion icon={Type} titulo="Texto más grande"
               descripcion="Agranda toda la interfaz un 12 %."
               activo={texto === 'grande'}

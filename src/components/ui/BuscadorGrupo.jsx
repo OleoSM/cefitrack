@@ -115,8 +115,9 @@ export default function BuscadorGrupo({
       </label>
 
       {abierto && pos && createPortal(
-        <div data-flotante onMouseDown={e => e.preventDefault()}
-          style={{ position:'fixed', left:pos.left, width:Math.max(pos.width, 220), top:pos.top, bottom:pos.bottom,
+        <div data-flotante onMouseDown={e => e.preventDefault()} className="anim-flotante"
+          style={{ ...(pos.bottom != null ? { transformOrigin:'bottom center', '--flotante-desde':'4px' } : null),
+                   position:'fixed', left:pos.left, width:Math.max(pos.width, 220), top:pos.top, bottom:pos.bottom,
                    zIndex:10000, background:'var(--panel-bg)', border:'1px solid var(--card-border)',
                    borderRadius:12, overflow:'hidden', boxShadow:'0 16px 40px rgba(0,0,0,.35)', backdropFilter:'blur(20px)' }}>
           {coincidencias.length === 0 ? (

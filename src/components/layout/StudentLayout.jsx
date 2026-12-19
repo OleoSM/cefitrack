@@ -2,13 +2,15 @@ import { nombreCanal } from '../../lib/realtime'
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
-import { LayoutDashboard, BookOpen, CalendarCheck, QrCode, FolderOpen, LogOut, Menu, X, ChevronRight, ChevronDown, ScrollText, Settings, Bell, Brush, UserRound, AlertTriangle, Minus, Check, Clock, Sparkles, Wallet } from 'lucide-react'
+import { LayoutDashboard, BookOpen, CalendarCheck, QrCode, FolderOpen, LogOut, Menu, X, ChevronRight, ScrollText, Settings, Bell, Brush, UserRound, AlertTriangle, Minus, Check, Clock, Sparkles, Wallet } from 'lucide-react'
 import { fetchPermisosAlumno, PERMISOS_POR_DEFECTO } from '../../lib/permisosAlumno'
 import { useStudentData } from '../../hooks/useStudentData'
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { useFotoUrl } from '../../lib/fotosPerfil'
 import clsx from 'clsx'
 import LoadingPage from '../LoadingPage'
+import Deslizador from '../ui/Deslizador'
+import MenuLateral, { SeccionMenu, ElementoMenu } from './MenuLateral'
 import { StudentThemeProvider, useStudentTheme } from '../../context/StudentThemeContext'
 import { useSucursales } from '../../hooks/useSucursales'
 import { fetchNotificaciones, marcarLeida } from '../../lib/comunicacionesData'
@@ -247,12 +249,12 @@ function LayoutInner() {
 
       {/* Mobile overlay (fondo difuminado, se ve tras el sidebar) */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-md lg:hidden" onClick={closeSidebar} />
+        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-md lg:hidden anim-velo" onClick={closeSidebar} />
       )}
 
       {/* Sidebar */}
       <aside className={clsx(
-        'fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[300px] flex flex-col transition-transform duration-300 ease-in-out',
+        'fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[300px] flex flex-col cajon-lateral',
         'lg:static lg:w-60 lg:max-w-none lg:translate-x-0 lg:z-auto lg:flex-shrink-0',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       )} style={sideStyle}>
@@ -264,7 +266,7 @@ function LayoutInner() {
         <div className="relative px-5 py-5 flex items-center gap-3">
           {/* El logo lleva al dashboard del alumno. */}
           <Link to="/student" onClick={closeSidebar} title="Ir a mi panel" aria-label="Ir a mi panel"
-            className="flex-1 min-w-0 flex items-center gap-3 rounded-xl -m-1 p-1 transition-colors hover:bg-white/5">
+            data-sin-zoom className="menu-hover flex-1 min-w-0 flex items-center gap-3 rounded-xl -m-1 p-1">
             <img src="/logo.jpeg" alt=""
               className="w-9 h-9 rounded-full object-cover flex-shrink-0"
               style={{ border:'1px solid rgba(255,255,255,.25)', boxShadow: t.light ? '0 2px 10px rgba(0,0,0,.25)' : '0 0 12px rgba(161,28,51,.25)' }} />
@@ -299,64 +301,28 @@ function LayoutInner() {
         <div className="relative mx-5 my-3 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
 
         {/* Nav */}
-        <nav className="relative flex-1 px-3 py-1 space-y-0.5 overflow-y-auto" aria-label="Navegación principal">
-          {STUDENT_SECTIONS.map(({ title, sectionIcon: SectionIcon, items }) => (
-            <div key={title ?? 'inicio'} className="space-y-0.5 mb-1">
-              {title && (
-                <button type="button" onClick={() => toggleSection(title)}
-                  aria-expanded={!!openSections[title]} aria-controls={`student-nav-${title.replace(/\s+/g, '-').toLowerCase()}`}
-                  className="mt-2 min-h-11 w-full px-3 rounded-xl flex items-center justify-between gap-2 text-left transition-colors"
-                  style={{ color:t.sideT2, background:openSections[title] ? 'rgba(255,255,255,.08)' : 'transparent' }}>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <SectionIcon size={15} className="flex-shrink-0" aria-hidden="true" />
-                    <span className="truncate text-[10px] font-bold uppercase tracking-widest">{title}</span>
-                  </span>
-                  <ChevronDown size={15} className={clsx('flex-shrink-0 transition-transform duration-200', openSections[title] && 'rotate-180')} />
-                </button>
-              )}
-              <div id={title ? `student-nav-${title.replace(/\s+/g, '-').toLowerCase()}` : undefined}
-                hidden={!!title && !openSections[title]} className="space-y-0.5">
-          {items.filter(permitido).map(({ to, label, icon: Icon, exact, badge }) => {
-            const showPending = badge === 'terms' && !!student
-            return (
-              <NavLink key={to} to={to} end={exact} onClick={closeSidebar}
-                className="nav-item group relative"
-                style={({ isActive }) => ({ color: isActive ? t.sideT1 : t.sideT2 })}>
-                {({ isActive }) => (
-                  <>
-                    {isActive && (
-                      <span className="absolute inset-0 rounded-xl pointer-events-none"
-                        style={{ background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.14)' }} />
-                    )}
-                    {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r-full"
-                        style={{ background: t.navActive }} />
-                    )}
-                    <Icon size={17} className="flex-shrink-0 relative z-10" />
-                    <span className="flex-1 text-sm font-medium relative z-10">{label}</span>
-                    {showPending && (
-                      <span className="relative z-10"><IconoEstadoTC estado={exp.estado} t={t}/></span>
-                    )}
-                    {!showPending && (
-                      <ChevronRight size={13}
-                        className={clsx('relative z-10 transition-all duration-200',
-                          isActive ? 'opacity-60' : 'opacity-0 group-hover:opacity-25')}
-                        style={{ color: isActive ? t.navActive : undefined }} />
-                    )}
-                  </>
-                )}
-              </NavLink>
-            )
-          })}
-              </div>
-            </div>
+        {/* Menú compartido con el panel de administración (ver MenuLateral). */}
+        <MenuLateral className="flex-1 px-3 py-1 overflow-y-auto" aria-label="Navegación principal"
+          colores={{
+            t1: t.sideT1, t2: t.sideT2, marca: t.navActive,
+            activoFondo: 'rgba(255,255,255,.14)', activoBorde: 'rgba(255,255,255,.14)',
+            hoverFondo: 'rgba(255,255,255,.07)',
+          }}>
+          {STUDENT_SECTIONS.map(({ title, sectionIcon, items }) => (
+            <SeccionMenu key={title ?? 'inicio'} titulo={title} icono={sectionIcon} prefijo="student-nav"
+              abierta={!!title && !!openSections[title]} onAlternar={() => toggleSection(title)}>
+              {items.filter(permitido).map(({ to, label, icon, exact, badge }) => (
+                <ElementoMenu key={to} to={to} end={exact} onClick={closeSidebar} icono={icon} label={label}
+                  extra={badge === 'terms' && student ? () => <IconoEstadoTC estado={exp.estado} t={t}/> : undefined}/>
+              ))}
+            </SeccionMenu>
           ))}
-        </nav>
+        </MenuLateral>
 
         {/* User footer */}
         <div className="relative mt-1 px-3 py-3"
           style={{ borderTop:'1px solid rgba(255,255,255,.22)', background:'rgba(255,255,255,.055)' }}>
-          <div className="flex items-center gap-3 px-1 py-1 rounded-xl transition-colors group hover:bg-white/5">
+          <div className="flex items-center gap-3 px-1 py-1 rounded-xl group">
             <div className="relative flex-shrink-0">
               {/* El avatar elegido sustituye a las iniciales; si no hay, se
                   mantienen como respaldo. */}
@@ -425,7 +391,7 @@ function LayoutInner() {
                   <button type="button" aria-label="Cerrar notificaciones" onClick={()=>setNotifOpen(false)}
                     className="fixed inset-0 z-[10000] bg-black/35 lg:bg-transparent cursor-default" />
                   <section ref={notifPanelRef} role="dialog" aria-modal="true" aria-label="Notificaciones"
-                    className="fixed z-[10001] w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl animate-scale-in"
+                    className="fixed z-[10001] w-80 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl anim-flotante origin-top-right"
                     style={{
                       top:notifPosition.top, right:notifPosition.right,
                       background:'var(--panel-bg)',
@@ -500,7 +466,9 @@ function LayoutInner() {
         </main>
 
         {/* Bottom nav mobile (sin Configuración: vive en el menú lateral) */}
-        <nav data-bottom-nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex transition-[background] duration-500"
+        <Deslizador as="nav" data-bottom-nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex transition-[background] duration-500"
+          estiloActivo={{}}
+          contenidoActivo={<span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-t-full" style={{ background: t.navActive }}/>}
           style={{
             background: t.bottomBg,
             backdropFilter: t.light ? 'none' : 'blur(16px)',
@@ -509,7 +477,7 @@ function LayoutInner() {
             paddingBottom: 'env(safe-area-inset-bottom)',
           }}>
           {nav.filter(n => !['/student/configuracion', '/student/materiales', '/student/desempeno', '/student/pagos'].includes(n.to)).map(({ to, label, icon: Icon, exact, badge }) => (
-            <NavLink key={to} to={to} end={exact}
+            <NavLink key={to} to={to} end={exact} data-desliza
               className="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-colors text-[10px] font-medium relative">
               {({ isActive }) => (
                 <>
@@ -521,12 +489,11 @@ function LayoutInner() {
                     )}
                   </span>
                   <span style={{ color: isActive ? t.sideT1 : t.sideT3 }}>{label}</span>
-                  {isActive && <span className="absolute bottom-0 w-6 h-0.5 rounded-t-full" style={{ background: t.navActive }} />}
                 </>
               )}
             </NavLink>
           ))}
-        </nav>
+        </Deslizador>
       </div>
     </div>
   )

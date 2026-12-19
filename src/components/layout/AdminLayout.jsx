@@ -3,13 +3,15 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
 import { createPortal } from 'react-dom'
 import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import LoadingPage from '../LoadingPage'
+import Deslizador from '../ui/Deslizador'
+import MenuLateral, { SeccionMenu, ElementoMenu } from './MenuLateral'
 import { useAuth } from '../../context/AuthContext'
 import { apartadoDeRuta, etiquetaApartado } from '../../lib/apartados'
 import AsistenteIA from '../admin/AsistenteIA'
 import {
   LayoutDashboard, CalendarCheck, Users, BookOpen,
   Upload, LogOut, ClipboardList, Trophy, Wallet,
-  Bell, Menu, X, ChevronRight, ChevronDown, ScrollText, TableProperties, SlidersHorizontal,
+  Bell, Menu, X, ChevronRight, ScrollText, TableProperties, SlidersHorizontal,
   Mail, CheckCircle2, FileText, AlertTriangle, FileCheck, ShieldCheck, ArrowLeft, Search, RefreshCw,
 } from 'lucide-react'
 import clsx from 'clsx'
@@ -319,13 +321,13 @@ function LayoutInner() {
 
       {/* ── Mobile overlay (fondo difuminado, se ve tras el sidebar) ── */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-md lg:hidden"
+        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-md lg:hidden anim-velo"
           onClick={closeSidebar} />
       )}
 
       {/* ── Sidebar ──────────────────────────────────────────── */}
       <aside className={clsx(
-        'fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[320px] flex flex-col transition-transform duration-300 ease-in-out',
+        'fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[320px] flex flex-col cajon-lateral',
         'lg:static lg:w-64 lg:max-w-none lg:translate-x-0 lg:z-auto lg:flex-shrink-0',
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       )}
@@ -348,7 +350,7 @@ function LayoutInner() {
           {/* El logo lleva al dashboard: es el atajo "volver al inicio" que
               todo el mundo espera de la marca. */}
           <Link to="/admin" onClick={closeSidebar} title="Ir a mi dashboard" aria-label="Ir a mi dashboard"
-            className="flex-1 min-w-0 flex items-center gap-3 rounded-xl -m-1 p-1 transition-colors hover:bg-white/5">
+            data-sin-zoom className="menu-hover flex-1 min-w-0 flex items-center gap-3 rounded-xl -m-1 p-1">
             <span className="relative flex-shrink-0">
               <img src="/logo.jpeg" alt=""
                 className="w-9 h-9 rounded-full object-cover"
@@ -374,70 +376,30 @@ function LayoutInner() {
         <div className="mx-5 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-3 overflow-y-auto" aria-label="Navegación principal">
-          {SECCIONES.map(({ titulo, sectionIcon: SectionIcon, items }) => {
-          const visibles = items.filter(visibleEnMenu)
-          if (visibles.length === 0) return null
-          return (
-          <div key={titulo ?? 'inicio'} className="space-y-0.5 mb-1">
-          {titulo && (
-            <button type="button" onClick={() => toggleSection(titulo)}
-              aria-expanded={!!openSections[titulo]} aria-controls={`admin-nav-${titulo.replace(/\s+/g, '-').toLowerCase()}`}
-              className="mt-2 min-h-11 w-full px-3 rounded-xl flex items-center justify-between gap-2 text-left transition-colors"
-              style={{ color:t.sideT2, background:openSections[titulo] ? 'rgba(255,255,255,.05)' : 'transparent' }}>
-              <span className="flex min-w-0 items-center gap-2">
-                <SectionIcon size={15} className="flex-shrink-0" aria-hidden="true" />
-                <span className="truncate text-[10px] font-bold uppercase tracking-widest">{titulo}</span>
-              </span>
-              <ChevronDown size={15} className={clsx('flex-shrink-0 transition-transform duration-200', openSections[titulo] && 'rotate-180')} />
-            </button>
-          )}
-          <div id={titulo ? `admin-nav-${titulo.replace(/\s+/g, '-').toLowerCase()}` : undefined}
-            hidden={!!titulo && !openSections[titulo]} className="space-y-0.5">
-          {visibles.map(({ to, label, icon: Icon, exact }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={exact}
-              onClick={closeSidebar}
-              className={({ isActive }) => clsx(
-                'nav-item group relative',
-                !identity && (isActive ? 'text-white' : 'text-slate-400 hover:text-white')
-              )}
-              style={({ isActive }) => identity
-                ? { color: isActive ? t.sideT1 : t.sideT2 }
-                : undefined}
-            >
-              {({ isActive }) => (
-                <>
-                  {/* Active background */}
-                  {isActive && (
-                    <span className="absolute inset-0 rounded-xl pointer-events-none"
-                      style={identity
-                        ? { background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.18)" }
-                        : { background: 'var(--card-border)', border: '1px solid rgba(255,255,255,.1)' }} />
-                  )}
-                  {/* Left accent bar (marca institucional) */}
-                  {isActive && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-r-full"
-                      style={{ background: marcaActiva }} />
-                  )}
-                  <Icon size={17} className="flex-shrink-0 relative z-10" />
-                  <span className="flex-1 text-sm font-medium relative z-10">{label}</span>
-                  <ChevronRight size={13}
-                    className={clsx(
-                      'relative z-10 transition-all duration-200',
-                      isActive ? 'opacity-60' : 'opacity-0 group-hover:opacity-30'
-                    )}
-                    style={{ color: isActive ? accentSoft : undefined }} />
-                </>
-              )}
-            </NavLink>
-          ))}
-          </div>
-          </div>
-          )})}
-        </nav>
+        {/* Menú compartido con el portal del alumno: encabezados y renglones
+            responden igual (ver MenuLateral). */}
+        <MenuLateral className="flex-1 px-3 py-3 overflow-y-auto" aria-label="Navegación principal"
+          colores={{
+            t1: identity ? t.sideT1 : '#ffffff',
+            t2: identity ? t.sideT2 : 'rgb(148 163 184)',
+            marca: marcaActiva,
+            activoFondo: identity ? 'rgba(255,255,255,.12)' : 'var(--card-border)',
+            activoBorde: identity ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.1)',
+            hoverFondo: identity ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.05)',
+          }}>
+          {SECCIONES.map(({ titulo, sectionIcon, items }) => {
+            const visibles = items.filter(visibleEnMenu)
+            if (visibles.length === 0) return null
+            return (
+              <SeccionMenu key={titulo ?? 'inicio'} titulo={titulo} icono={sectionIcon} prefijo="admin-nav"
+                abierta={!!titulo && !!openSections[titulo]} onAlternar={() => toggleSection(titulo)}>
+                {visibles.map(({ to, label, icon, exact }) => (
+                  <ElementoMenu key={to} to={to} end={exact} onClick={closeSidebar} icono={icon} label={label}/>
+                ))}
+              </SeccionMenu>
+            )
+          })}
+        </MenuLateral>
 
         {/* User footer */}
         <div className="relative mt-1 px-3 py-3"
@@ -445,16 +407,9 @@ function LayoutInner() {
             borderTop: `1px solid ${identity ? identity.sideBorder : 'rgba(255,255,255,.18)'}`,
             background: identity ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.035)',
           }}>
-          <div
-            className="flex items-center gap-3 px-1 py-1 rounded-xl transition-colors"
-            onMouseEnter={e => {
-              e.currentTarget.style.background = identity
-                ? 'rgba(255,255,255,.10)'
-                : 'var(--card-bg)'
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = 'transparent'
-            }}>
+          {/* El renglón del usuario no es pulsable (sólo lo es el botón de
+              salir): ya no se ilumina como si lo fuera. */}
+          <div className="flex items-center gap-3 px-1 py-1 rounded-xl">
             <div className="relative flex-shrink-0">
               <div className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-extrabold"
                 style={{
@@ -541,7 +496,7 @@ function LayoutInner() {
                   contenedor puede recortarlo ni pintarse encima. */}
               {notifOpen && notifPos && createPortal(
                 <div ref={notifPanelRef}
-                  className="fixed w-80 max-w-[calc(100vw-24px)] rounded-2xl z-[10001] overflow-hidden animate-scale-in"
+                  className="fixed w-80 max-w-[calc(100vw-24px)] rounded-2xl z-[10001] overflow-hidden anim-flotante origin-top-right"
                   style={{ top: notifPos.top, right: notifPos.right, background:'var(--panel-bg)', border:'1px solid var(--card-border)', boxShadow:'0 24px 72px rgba(0,0,0,.45)' }}>
                   <div className="px-4 py-3 space-y-3" style={{ borderBottom:'1px solid var(--divider)' }}>
                     <div className="flex items-center justify-between gap-2">
@@ -644,7 +599,9 @@ function LayoutInner() {
         {puedeVer('ia') && <AsistenteIA/>}
 
         {/* Bottom nav mobile (accesos rápidos + botón "Más" para el resto) */}
-        <nav data-bottom-nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex"
+        <Deslizador as="nav" data-bottom-nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 flex"
+          estiloActivo={{}}
+          contenidoActivo={<span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-6 h-0.5 rounded-t-full" style={{ background: marcaActiva }}/>}
           style={{
             background: identity ? identity.bottomBg : 'rgba(5,5,10,.90)',
             backdropFilter: identity?.light ? 'none' : 'blur(16px)',
@@ -653,14 +610,13 @@ function LayoutInner() {
             paddingBottom: 'env(safe-area-inset-bottom)',
           }}>
           {bottomNav.filter(visibleEnMenu).map(({ to, label, icon: Icon, exact }) => (
-            <NavLink key={to} to={to} end={exact}
+            <NavLink key={to} to={to} end={exact} data-desliza
               className="flex-1 flex flex-col items-center justify-center py-2.5 gap-0.5 transition-colors text-[10px] font-medium relative">
               {({ isActive }) => (
                 <>
                   <Icon size={20} strokeWidth={isActive ? 2.5 : 1.8}
                     style={{ color: isActive ? t.sideT1 : t.sideT3 }} />
                   <span style={{ color: isActive ? t.sideT1 : t.sideT3 }}>{label}</span>
-                  {isActive && <span className="absolute bottom-0 w-6 h-0.5 rounded-t-full" style={{ background: marcaActiva }} />}
                 </>
               )}
             </NavLink>
@@ -671,7 +627,7 @@ function LayoutInner() {
             <Menu size={20} strokeWidth={1.8} />
             <span>Más</span>
           </button>
-        </nav>
+        </Deslizador>
       </div>
     </div>
   )

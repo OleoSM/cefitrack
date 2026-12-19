@@ -8,6 +8,7 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog'
 import AvisoCorreosApagados from '../../components/admin/AvisoCorreosApagados'
 import { useCorreosHabilitados } from '../../hooks/useCorreosHabilitados'
 import { TIPO_AVISO, fetchAvisosEnviados, fetchProximosAVencer, fetchHistorialCorreos, ejecutarAvisosAuto } from '../../lib/notificacionesData'
+import Segmentado from '../../components/ui/Segmentado'
 
 /*
  * Notificaciones (admin y sub-admins con el apartado de correos): todo lo
@@ -64,21 +65,12 @@ export default function Notificaciones() {
         {correosHabilitados === false && <AvisoCorreosApagados className="w-full"/>}
       </div>
 
-      <div role="tablist" aria-label="Secciones" className="flex gap-1 p-1 rounded-xl overflow-x-auto" style={{ background: 'var(--soft-bg)', border: '1px solid var(--card-border)' }}>
-        {PESTANAS.filter(p => !p.soloAdmin || esAdmin).map(({ id, label, Icono }) => {
-          const activa = pestana === id
-          const cuenta = id === 'proximos' ? proximos?.filter(p => !p.avisado).length : null
-          return (
-            <button key={id} type="button" role="tab" aria-selected={activa} onClick={() => setPestana(id)}
-              className="flex items-center justify-center gap-2 rounded-lg px-4 min-h-10 text-sm font-semibold whitespace-nowrap flex-1"
-              style={activa ? { background: 'var(--accent)', color: 'var(--accent-contrast)' } : { color: 'var(--t2)' }}>
-              <Icono size={15}/> {label}
-              {!!cuenta && <span className="min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center"
-                style={activa ? { background: 'var(--accent-contrast)', color: 'var(--accent)' } : { background: 'var(--accent)', color: 'var(--accent-contrast)' }}>{cuenta}</span>}
-            </button>
-          )
-        })}
-      </div>
+      <Segmentado rol="tabs" label="Secciones" ancho="completo" tamano="md"
+        value={pestana} onChange={setPestana}
+        options={PESTANAS.filter(p => !p.soloAdmin || esAdmin).map(({ id, label, Icono }) => ({
+          value: id, label, icono: Icono,
+          cuenta: id === 'proximos' ? proximos?.filter(p => !p.avisado).length : null,
+        }))}/>
 
       {error && <p role="alert" className="text-sm" style={{ color: 'var(--bad)' }}>{error}</p>}
       {pestana === 'enviados' && <Enviados avisos={avisos}/>}

@@ -25,6 +25,9 @@ import EmblemaUniversidad from '../../components/ui/EmblemaUniversidad'
 import SelectorTinta from '../../components/ui/SelectorTinta'
 import BarraFiltros from '../../components/ui/BarraFiltros'
 import StudentDock from '../../components/ui/StudentDock'
+import EtiquetaDock from '../../components/ui/EtiquetaDock'
+import Anillo from '../../components/ui/Anillo'
+import NumeroAnimado from '../../components/ui/NumeroAnimado'
 import { filtrarGrupos } from '../../components/ui/BuscadorGrupo'
 import { useSucursalActiva, TODAS } from '../../hooks/useSucursalActiva'
 import { useAuth } from '../../context/AuthContext'
@@ -32,17 +35,25 @@ import { useSucursales } from '../../hooks/useSucursales'
 
 
 /** Barra de métrica; muestra un guion cuando todavía no hay datos que promediar. */
-function MetricBar({ value, max, suffix = '', thresholds }) {
-  if (value === null || value === undefined) {
-    return <span className="text-xs" style={{ color:'var(--t3)' }}>Sin datos aún</span>
-  }
-  const color = value >= thresholds[0] ? 'var(--good)' : value >= thresholds[1] ? 'var(--info)' : 'var(--warn)'
+/* Métrica del grupo como medidor circular (Anillo) con el valor dentro.
+   Antes era una barra que cruzaba media tarjeta: 60 % en 760 px no dice más
+   que en 48. Mismos umbrales y mismos colores que tenía la barra. */
+function MetricaAnillo({ etiqueta, corta, value, max, suffix = '', thresholds }) {
+  const hay = value !== null && value !== undefined
+  const color = !hay ? 'var(--t3)' : value >= thresholds[0] ? 'var(--good)' : value >= thresholds[1] ? 'var(--info)' : 'var(--warn)'
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex-1 h-1.5 rounded-full overflow-hidden" style={{ background:'var(--soft-bg)' }}>
-        <div className="h-full rounded-full" style={{ width:`${(value/max)*100}%`, background:color }} />
-      </div>
-      <span className="text-xs font-bold" style={{ color:'var(--t1)' }}>{value}{suffix}</span>
+    <div className="flex sm:flex-col items-center gap-1.5 sm:gap-1 sm:min-w-[3.25rem]"
+      title={hay ? `${etiqueta}: ${value}${suffix}` : `${etiqueta}: sin datos aún`}>
+      <Anillo fraccion={hay ? value / max : null} color={color} className="w-9 h-9 sm:w-12 sm:h-12"
+        role="img" aria-label={hay ? `${etiqueta}: ${value}${suffix}` : `${etiqueta}: sin datos aún`}>
+        <span aria-hidden="true" className="text-[10px] sm:text-xs font-bold tabular-nums" style={{ color:'var(--t1)' }}>
+          {hay ? <NumeroAnimado value={`${value}${suffix}`}/> : '—'}
+        </span>
+      </Anillo>
+      <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider" style={{ color:'var(--t3)' }}>
+        <span className="sm:hidden">{corta}</span>
+        <span className="hidden sm:inline">{etiqueta}</span>
+      </span>
     </div>
   )
 }
@@ -518,40 +529,14 @@ export default function Groups() {
               onClick={() => navigate(`/admin/grupos/${g.id}`)}
               showPicker={false}
               footer={
-                <>
-                  {/* Metrics */}
-                  <div className="flex sm:grid sm:grid-cols-2 items-center gap-4 sm:gap-3 pt-2.5 mb-2.5 sm:pt-4 sm:mb-4"
-                    style={{ borderTop:'1px solid var(--divider)' }}>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider mb-0 sm:mb-1.5" style={{ color:'var(--t3)' }}>
-                        <span className="sm:hidden">Prom.</span>
-                        <span className="hidden sm:inline">Promedio del grupo</span>
-                      </p>
-                      <div className="hidden sm:block">
-                        <MetricBar value={stats.avgGrade} max={10} thresholds={[8.5, 7]} />
-                      </div>
-                      <p className="sm:hidden text-base font-bold tabular-nums leading-none" style={{ color:'var(--t1)' }}>
-                        {stats.avgGrade ?? '—'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider mb-1 sm:mb-1.5" style={{ color:'var(--t3)' }}>
-                        Asistencia
-                      </p>
-                      <div className="hidden sm:block">
-                        <MetricBar value={stats.attendanceRate} max={100} suffix="%" thresholds={[90, 80]} />
-                      </div>
-                      <p className="sm:hidden text-base font-bold tabular-nums leading-none" style={{ color:'var(--t1)' }}>
-                        {stats.attendanceRate === null || stats.attendanceRate === undefined ? '—' : `${stats.attendanceRate}%`}
-                      </p>
-                      <span className="sm:hidden flex-1"/>
-                    </div>
-                  </div>
-
+                /* Una sola fila bajo la cabecera: avatares a la izquierda;
+                   acciones y accesos directos a la derecha. Antes eran cuatro
+                   franjas (métricas, avatares, acciones, accesos). */
+                <div className="pt-3 space-y-3" style={{ borderTop:'1px solid var(--divider)' }}>
                   {/* Grupo vacío: la forma rápida de llenarlo es la plantilla. */}
                   {isAdmin && grpStudents.length === 0 && (
                     <button type="button" onClick={e => { e.stopPropagation(); setMasivaDe(g) }}
-                      className="w-full mb-2.5 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left"
+                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left"
                       style={{ background:'var(--soft-bg)', border:'1px dashed var(--card-border)', color:'var(--t1)' }}>
                       <FileSpreadsheet size={18} className="flex-shrink-0"/>
                       <span className="min-w-0">
@@ -561,83 +546,88 @@ export default function Groups() {
                     </button>
                   )}
 
-                  {/* Avatares + botón */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <StudentDock students={grpStudents} accent={getAccent(g.id)}
                       onOpenStudent={id=>navigate(`/admin/alumnos/${id}`)}/>
-                    <div className="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-auto">
-                      {/* QR del grupo: lo puede descargar cualquiera que vea el grupo. */}
-                      <button title="Descargar los QR del grupo" aria-label="Descargar los QR del grupo"
-                        onClick={e => { e.stopPropagation(); setQrDe(g) }}
-                        className="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 active:scale-90"
-                        style={{ color:'var(--t2)',background:'var(--soft-bg)',border:'1px solid var(--card-border)' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent)' }}
-                        onMouseLeave={e => { e.currentTarget.style.color = 'var(--t2)' }}>
-                        <QrCode size={18}/>
-                      </button>
-                      {[
-                        // Altas: con el permiso de altas. Editar/eliminar el grupo: solo admin.
-                        ...(puedeDarAltas ? [
-                          { icon: UserPlus, title: 'Añadir alumno a este grupo', hover: 'var(--good)', act: () => setAddStudentTo(g) },
-                          { icon: FileSpreadsheet, title: 'Alta masiva con plantilla de Excel', hover: 'var(--good)', act: () => setMasivaDe(g) },
-                        ] : []),
-                        ...(isAdmin ? [
-                          { icon: Pencil, title: 'Editar grupo',   hover: 'var(--info)', act: () => setFormFor({ group: g }) },
-                          { icon: Trash2, title: 'Eliminar grupo', hover: 'var(--bad)', act: () => setDeleteFor(g) },
-                        ] : []),
-                      ].map(({ icon: Icon, title, hover, act }) => (
-                        <button key={title} title={title}
-                          onClick={e => { e.stopPropagation(); act() }}
-                          className="w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 active:scale-90"
-                          style={{ color:'var(--t2)',background:'var(--soft-bg)',border:'1px solid var(--card-border)' }}
-                          onMouseEnter={e => { e.currentTarget.style.color = hover }}
-                          onMouseLeave={e => { e.currentTarget.style.color = 'var(--t2)' }}>
-                          <Icon size={18}/>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
 
-                  {/* Accesos directos: Calificaciones (abajo a la izquierda) y Pasar Lista. */}
-                  {(puedeVer('calificaciones') || puedeVer('asistencias')) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3" style={{ borderTop:'1px solid var(--divider)' }}>
-                      {puedeVer('calificaciones') ? (
+                    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                      {/* Acciones como dock (efecto de reacciones): crecen al
+                          señalarlas, las vecinas se apartan y el nombre aparece
+                          en un globo. */}
+                      <div className="dock dock-compacto flex items-center gap-1.5 sm:mr-1.5">
+                        {/* QR del grupo: lo puede descargar cualquiera que vea el grupo. */}
+                        <button aria-label="Descargar los QR del grupo"
+                          onClick={e => { e.stopPropagation(); setQrDe(g) }}
+                          className="relative w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center"
+                          style={{ color:'var(--t2)',background:'var(--soft-bg)',border:'1px solid var(--card-border)' }}
+                          onMouseEnter={e => { e.currentTarget.style.color = 'var(--accent)' }}
+                          onMouseLeave={e => { e.currentTarget.style.color = 'var(--t2)' }}>
+                          <QrCode size={17}/>
+                          <EtiquetaDock>Descargar QR</EtiquetaDock>
+                        </button>
+                        {[
+                          // Altas: con el permiso de altas. Editar/eliminar el grupo: solo admin.
+                          ...(puedeDarAltas ? [
+                            { icon: UserPlus, title: 'Añadir alumno a este grupo', corto: 'Añadir alumno', hover: 'var(--good)', act: () => setAddStudentTo(g) },
+                            { icon: FileSpreadsheet, title: 'Alta masiva con plantilla de Excel', corto: 'Alta masiva', hover: 'var(--good)', act: () => setMasivaDe(g) },
+                          ] : []),
+                          ...(isAdmin ? [
+                            { icon: Pencil, title: 'Editar grupo',   corto: 'Editar', hover: 'var(--info)', act: () => setFormFor({ group: g }) },
+                            { icon: Trash2, title: 'Eliminar grupo', corto: 'Eliminar', hover: 'var(--bad)', act: () => setDeleteFor(g) },
+                          ] : []),
+                        ].map(({ icon: Icon, title, corto, hover, act }) => (
+                          <button key={title} aria-label={title}
+                            onClick={e => { e.stopPropagation(); act() }}
+                            className="relative w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center"
+                            style={{ color:'var(--t2)',background:'var(--soft-bg)',border:'1px solid var(--card-border)' }}
+                            onMouseEnter={e => { e.currentTarget.style.color = hover }}
+                            onMouseLeave={e => { e.currentTarget.style.color = 'var(--t2)' }}>
+                            <Icon size={17}/>
+                            <EtiquetaDock>{corto}</EtiquetaDock>
+                          </button>
+                        ))}
+                      </div>
+
+                      {/* Accesos directos: Calificaciones y Pasar Lista. */}
+                      {puedeVer('calificaciones') && (
                         <button type="button" onClick={e => { e.stopPropagation(); navigate('/admin/registrar', { state: { groupId: g.id } }) }}
                           className="btn-secondary text-xs min-h-9 gap-1.5">
-                          <IconHojaCalificaciones size={14}/> Ir a calificaciones
+                          <IconHojaCalificaciones size={14}/> Calificaciones
                         </button>
-                      ) : <span/>}
+                      )}
                       {puedeVer('asistencias') && (
                         <button type="button" onClick={e => { e.stopPropagation(); navigate('/admin/asistencias', { state: { abrirGrupo: g.id } }) }}
-                          className="btn-primary text-xs min-h-9 gap-1.5 ml-auto">
+                          className="btn-primary text-xs min-h-9 gap-1.5">
                           Abrir lista <ChevronRight size={13}/>
                         </button>
                       )}
                     </div>
-                  )}
-                </>
+                  </div>
+                </div>
               }>
 
-              {/* Header info */}
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+              {/* Cabecera: nombre y riesgo; curso, horario, aula y alumnos en
+                  una línea; a la derecha, promedio y asistencia en medidores. */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 min-w-0">
                     <h3 className="text-base font-bold truncate" style={{ color:'var(--t1)' }}>{g.name}</h3>
-                    <p className="text-sm mt-0.5 truncate" style={{ color:'var(--t2)' }}>
-                      {g.subject}
-                      <span className="sm:hidden" style={{ color:'var(--t3)' }}> · {stats.studentCount} alumnos</span>
-                    </p>
+                    {critical > 0 && (
+                      <span className="badge bg-red-500/15 text-red-400 border border-red-500/30 flex-shrink-0 text-[11px]">
+                        {critical} en riesgo
+                      </span>
+                    )}
                   </div>
-                  {critical > 0 && (
-                    <span className="badge bg-red-500/15 text-red-400 border border-red-500/30 flex-shrink-0 text-[11px]">
-                      {critical} en riesgo
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-xs" style={{ color:'var(--t3)' }}>
+                    {g.subject && <span className="font-semibold" style={{ color:'var(--t2)' }}>{g.subject}</span>}
+                    {g.schedule && <span className="hidden sm:flex items-center gap-1.5"><Clock size={11}/>{g.schedule}</span>}
+                    {g.room && <span className="hidden sm:flex items-center gap-1.5"><MapPin size={11}/>{g.room}</span>}
+                    <span className="flex items-center gap-1.5"><Users size={11}/>{stats.studentCount}<span className="hidden sm:inline">alumnos</span></span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 sm:mt-2 text-xs" style={{ color:'var(--t3)' }}>
-                  {g.schedule && <span className="hidden sm:flex items-center gap-1.5"><Clock size={11}/>{g.schedule}</span>}
-                  {g.room && <span className="hidden sm:flex items-center gap-1.5"><MapPin size={11}/>{g.room}</span>}
-                  <span className="hidden sm:flex items-center gap-1.5"><Users size={11}/>{stats.studentCount} alumnos</span>
+                <div className="flex items-center sm:items-start gap-4 sm:gap-3 flex-shrink-0">
+                  <MetricaAnillo etiqueta="Promedio" corta="Prom." value={stats.avgGrade} max={10} thresholds={[8.5, 7]}/>
+                  <MetricaAnillo etiqueta="Asistencia" corta="Asist." value={stats.attendanceRate} max={100} suffix="%" thresholds={[90, 80]}/>
                 </div>
               </div>
             </GroupShaderCard>

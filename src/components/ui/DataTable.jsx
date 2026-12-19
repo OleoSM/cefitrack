@@ -196,8 +196,8 @@ export function DataTableBar({ value, max = 100, color, label }) {
 export function SkeletonBlock({ className = '' }) {
   return (
     <div aria-hidden="true"
-      className={`animate-pulse rounded-2xl motion-reduce:animate-none ${className}`}
-      style={{ background:'var(--soft-bg)', border:'1px solid var(--divider)' }}/>
+      className={`esqueleto rounded-2xl ${className}`}
+      style={{ border:'1px solid var(--divider)' }}/>
   )
 }
 
@@ -207,9 +207,9 @@ export function SkeletonRows({ rows = 6 }) {
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex items-center gap-3 px-2.5 md:px-5 py-2.5 min-h-[46px]"
           style={{ borderBottom:'1px solid var(--divider)' }}>
-          <div className="w-8 h-8 rounded-full animate-pulse motion-reduce:animate-none" style={{ background:'var(--soft-bg)' }}/>
-          <div className="flex-1 h-3 rounded animate-pulse motion-reduce:animate-none" style={{ background:'var(--soft-bg)' }}/>
-          <div className="w-16 h-3 rounded animate-pulse motion-reduce:animate-none" style={{ background:'var(--soft-bg)' }}/>
+          <div className="esqueleto w-8 h-8 rounded-full"/>
+          <div className="esqueleto flex-1 h-3 rounded"/>
+          <div className="esqueleto w-16 h-3 rounded"/>
         </div>
       ))}
     </div>
